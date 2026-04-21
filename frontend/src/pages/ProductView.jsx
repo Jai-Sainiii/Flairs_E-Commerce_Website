@@ -3,7 +3,6 @@ import { API_BASE_URL } from "../api";
 import React, { useEffect, useState } from "react";
 import { useParams } from "react-router";
 import { toast } from "react-toastify";
-import { FiShoppingCart, FiLoader } from "react-icons/fi";
 
 const ProductView = () => {
   const { id } = useParams();

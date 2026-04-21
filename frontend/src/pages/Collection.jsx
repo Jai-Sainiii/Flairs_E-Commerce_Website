@@ -3,7 +3,6 @@ import ProductCard from "../components/ProductCard";
 import axios from "axios";
 import { API_BASE_URL } from "../api";
 import { useLocation } from "react-router";
-import { toast } from "react-toastify";
 
 const SkeletonCard = () => (
   <div className="bg-white shadow-md overflow-hidden border border-gray-200 animate-pulse">
@@ -117,14 +116,14 @@ const Collection = () => {
       );
     }
 
-    // Size filter — show products that have at least one matching size
+    
     if (selectedSizes.length > 0) {
       updatedList = updatedList.filter((product) =>
         product.productSize.some((size) => selectedSizes.includes(size)),
       );
     }
 
-    // Price range filter
+    
     if (selectedPriceRanges.length > 0) {
       updatedList = updatedList.filter((product) =>
         selectedPriceRanges.some((rangeIndex) => {
@@ -137,7 +136,7 @@ const Collection = () => {
       );
     }
 
-    // Text search for non-category queries
+    
     const categoryTerms = ["men", "women", "kids"];
     if (
       searchQuery.trim() !== "" &&
@@ -148,7 +147,7 @@ const Collection = () => {
       );
     }
 
-    // Sorting
+    
     if (sortBy === "low-high") {
       updatedList.sort((a, b) => a.productPrice - b.productPrice);
     } else if (sortBy === "high-low") {

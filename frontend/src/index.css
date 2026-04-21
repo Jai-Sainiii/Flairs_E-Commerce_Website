@@ -40,228 +40,398 @@ a.active p {
 
 
 
-@keyframes toastSlideIn {
-  from {
+/* ═══════════════════════════════════════════════════════════════
+   FLUID TOAST NOTIFICATIONS — Bold, animated, unmissable
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── Entrance: fluid slide + bounce ── */
+@keyframes toastFluidIn {
+  0% {
     opacity: 0;
-    transform: translateX(60px) scale(0.92);
+    transform: translateX(80px) scale(0.6) rotate(4deg);
+    filter: blur(6px);
   }
-  to {
+  50% {
+    opacity: 0.8;
+    transform: translateX(-8px) scale(1.04) rotate(-1deg);
+    filter: blur(0px);
+  }
+  70% {
+    transform: translateX(4px) scale(0.98) rotate(0.5deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1) rotate(0deg);
+    filter: blur(0px);
+  }
+}
+
+/* ── Exit: fluid dissolve ── */
+@keyframes toastFluidOut {
+  0% {
     opacity: 1;
     transform: translateX(0) scale(1);
+    filter: blur(0px);
   }
-}
-
-@keyframes toastSlideOut {
-  from {
-    opacity: 1;
-    transform: translateX(0) scale(1);
+  40% {
+    opacity: 0.6;
+    transform: translateX(20px) scale(0.96);
   }
-  to {
+  100% {
     opacity: 0;
-    transform: translateX(60px) scale(0.92);
+    transform: translateX(100px) scale(0.7);
+    filter: blur(8px);
   }
 }
 
+/* ── Fluid blob morph ── */
+@keyframes fluidBlob {
+  0%   { border-radius: 20px 60px 40px 50px; }
+  25%  { border-radius: 50px 30px 60px 40px; }
+  50%  { border-radius: 40px 50px 30px 60px; }
+  75%  { border-radius: 60px 40px 50px 30px; }
+  100% { border-radius: 20px 60px 40px 50px; }
+}
 
-@keyframes shimmer {
-  0%   { background-position: -200% center; }
-  100% { background-position: 200% center; }
+/* ── Gradient flow ── */
+@keyframes gradientFlow {
+  0%   { background-position: 0% 50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+/* ── Pulsing glow ── */
+@keyframes pulseGlow {
+  0%, 100% { box-shadow: 0 4px 20px rgba(255, 78, 145, 0.25), 0 0 40px rgba(255, 138, 92, 0.08); }
+  50%      { box-shadow: 0 8px 35px rgba(255, 78, 145, 0.40), 0 0 60px rgba(255, 138, 92, 0.18); }
+}
+
+/* ── Shimmer sweep ── */
+@keyframes fluidShimmer {
+  0%   { transform: translateX(-100%) skewX(-15deg); }
+  100% { transform: translateX(200%) skewX(-15deg); }
+}
+
+/* ── Left accent bar pulse ── */
+@keyframes accentPulse {
+  0%, 100% { opacity: 0.9; height: 75%; }
+  50%      { opacity: 1; height: 90%; }
 }
 
 
+/* ═══════ Container ═══════ */
 .Toastify__toast-container {
   padding: 0 !important;
-  width: 340px !important;
+  width: 380px !important;
+  z-index: 99999 !important;
 }
 
 
+/* ═══════ Base Toast ═══════ */
 .Toastify__toast {
-  border-radius: 18px !important;
-  font-size: 13.5px !important;
+  /* Shape */
+  border-radius: 20px !important;
+
+  /* Typography */
+  font-size: 14px !important;
   font-family: "Inter", sans-serif !important;
-  font-weight: 500 !important;
-  letter-spacing: 0.01em !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.02em !important;
   line-height: 1.5 !important;
-  padding: 14px 16px !important;
-  min-height: 56px !important;
-  margin-bottom: 10px !important;
 
+  /* Spacing */
+  padding: 16px 44px 16px 22px !important;
+  min-height: 64px !important;
+  margin-bottom: 12px !important;
 
+  /* Fluid gradient background */
   background: linear-gradient(
     135deg,
-    rgba(255, 255, 255, 0.22) 0%,
-    rgba(255, 200, 220, 0.18) 50%,
-    rgba(255, 255, 255, 0.12) 100%
+    rgba(255, 78, 145, 0.15) 0%,
+    rgba(255, 138, 92, 0.12) 30%,
+    rgba(255, 200, 220, 0.22) 60%,
+    rgba(255, 255, 255, 0.92) 100%
   ) !important;
-  backdrop-filter: blur(20px) saturate(180%) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
-  border: 1px solid rgba(255, 160, 200, 0.35) !important;
+  background-size: 300% 300% !important;
+
+  /* Glassmorphism + depth */
+  backdrop-filter: blur(24px) saturate(200%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(200%) !important;
+  border: 1.5px solid rgba(255, 78, 145, 0.30) !important;
   box-shadow:
-    0 8px 32px rgba(255, 78, 145, 0.18),
-    0 2px 8px rgba(255, 78, 145, 0.10),
-    inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
-  color: #3d1a2e !important;
+    0 8px 32px rgba(255, 78, 145, 0.22),
+    0 2px 10px rgba(255, 138, 92, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.60) !important;
+  color: #2d0f1e !important;
 
-
-  
+  /* Structure */
   position: relative !important;
   overflow: hidden !important;
+  transition: transform 0.3s ease, box-shadow 0.3s ease !important;
+
+  /* Flex layout to keep close button at the right */
+  display: flex !important;
+  align-items: center !important;
 }
 
-
+/* ── Shimmer overlay ── */
 .Toastify__toast::before {
   content: "";
   position: absolute;
   inset: 0;
+  width: 60%;
   background: linear-gradient(
-    105deg,
-    transparent 30%,
-    rgba(255, 255, 255, 0.28) 50%,
-    transparent 70%
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.45),
+    transparent
   );
-  background-size: 200% 100%;
-  animation: shimmer 3.5s linear infinite;
+  animation: fluidShimmer 4s ease-in-out infinite;
   pointer-events: none;
   border-radius: inherit;
 }
 
-
+/* ── Left accent bar ── */
 .Toastify__toast::after {
   content: "";
   position: absolute;
   left: 0;
-  top: 10%;
-  height: 80%;
-  width: 4px;
-  border-radius: 0 4px 4px 0;
-  background: linear-gradient(180deg, #ff4e91, #ff8a5c);
+  top: 12.5%;
+  height: 75%;
+  width: 5px;
+  border-radius: 0 6px 6px 0;
+  background: linear-gradient(180deg, #ff4e91, #ff8a5c, #ffb38a);
+  animation: accentPulse 2.5s ease-in-out infinite;
 }
 
 
+/* ═══════ Success Toast ═══════ */
 .Toastify__toast--success {
   background: linear-gradient(
     135deg,
-    rgba(255, 240, 248, 0.30) 0%,
-    rgba(255, 200, 230, 0.22) 60%,
-    rgba(255, 255, 255, 0.14) 100%
+    rgba(16, 185, 129, 0.14) 0%,
+    rgba(52, 211, 153, 0.10) 30%,
+    rgba(209, 250, 229, 0.28) 60%,
+    rgba(255, 255, 255, 0.94) 100%
   ) !important;
-  border-color: rgba(255, 140, 190, 0.40) !important;
+  border-color: rgba(16, 185, 129, 0.35) !important;
   box-shadow:
-    0 8px 32px rgba(255, 78, 145, 0.20),
-    0 2px 8px rgba(255, 78, 145, 0.12),
-    inset 0 1px 0 rgba(255, 255, 255, 0.50) !important;
+    0 8px 32px rgba(16, 185, 129, 0.22),
+    0 2px 10px rgba(52, 211, 153, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65) !important;
+  color: #064e36 !important;
 }
 .Toastify__toast--success::after {
-  background: linear-gradient(180deg, #ff4e91, #ff8a5c) !important;
+  background: linear-gradient(180deg, #10b981, #34d399, #6ee7b7) !important;
+}
+.Toastify__toast--success::before {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(16, 185, 129, 0.18),
+    transparent
+  );
 }
 
 
+/* ═══════ Error Toast ═══════ */
 .Toastify__toast--error {
   background: linear-gradient(
     135deg,
-    rgba(255, 235, 240, 0.30) 0%,
-    rgba(255, 180, 200, 0.22) 60%,
-    rgba(255, 255, 255, 0.14) 100%
+    rgba(239, 68, 68, 0.14) 0%,
+    rgba(248, 113, 113, 0.10) 30%,
+    rgba(254, 226, 226, 0.28) 60%,
+    rgba(255, 255, 255, 0.94) 100%
   ) !important;
-  border-color: rgba(220, 80, 120, 0.38) !important;
+  border-color: rgba(239, 68, 68, 0.35) !important;
   box-shadow:
-    0 8px 32px rgba(200, 40, 100, 0.18),
-    0 2px 8px rgba(200, 40, 100, 0.10),
-    inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+    0 8px 32px rgba(239, 68, 68, 0.22),
+    0 2px 10px rgba(248, 113, 113, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65) !important;
+  color: #7f1d1d !important;
 }
 .Toastify__toast--error::after {
-  background: linear-gradient(180deg, #d94f7a, #ff4e91) !important;
+  background: linear-gradient(180deg, #ef4444, #f87171, #fca5a5) !important;
+}
+.Toastify__toast--error::before {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(239, 68, 68, 0.15),
+    transparent
+  );
 }
 
 
+/* ═══════ Info Toast ═══════ */
 .Toastify__toast--info {
   background: linear-gradient(
     135deg,
-    rgba(245, 240, 255, 0.30) 0%,
-    rgba(220, 200, 255, 0.20) 60%,
-    rgba(255, 255, 255, 0.12) 100%
+    rgba(99, 102, 241, 0.14) 0%,
+    rgba(129, 140, 248, 0.10) 30%,
+    rgba(224, 231, 255, 0.28) 60%,
+    rgba(255, 255, 255, 0.94) 100%
   ) !important;
-  border-color: rgba(180, 140, 240, 0.38) !important;
+  border-color: rgba(99, 102, 241, 0.35) !important;
   box-shadow:
-    0 8px 32px rgba(160, 100, 240, 0.16),
-    0 2px 8px rgba(160, 100, 240, 0.10),
-    inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+    0 8px 32px rgba(99, 102, 241, 0.22),
+    0 2px 10px rgba(129, 140, 248, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65) !important;
+  color: #312e81 !important;
 }
 .Toastify__toast--info::after {
-  background: linear-gradient(180deg, #b06be0, #ff4e91) !important;
+  background: linear-gradient(180deg, #6366f1, #818cf8, #a5b4fc) !important;
+}
+.Toastify__toast--info::before {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(99, 102, 241, 0.15),
+    transparent
+  );
 }
 
 
+/* ═══════ Warning Toast ═══════ */
 .Toastify__toast--warning {
   background: linear-gradient(
     135deg,
-    rgba(255, 245, 235, 0.30) 0%,
-    rgba(255, 215, 180, 0.22) 60%,
-    rgba(255, 255, 255, 0.14) 100%
+    rgba(245, 158, 11, 0.14) 0%,
+    rgba(251, 191, 36, 0.10) 30%,
+    rgba(254, 243, 199, 0.28) 60%,
+    rgba(255, 255, 255, 0.94) 100%
   ) !important;
-  border-color: rgba(255, 150, 80, 0.38) !important;
+  border-color: rgba(245, 158, 11, 0.35) !important;
   box-shadow:
-    0 8px 32px rgba(255, 120, 50, 0.16),
-    0 2px 8px rgba(255, 120, 50, 0.10),
-    inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+    0 8px 32px rgba(245, 158, 11, 0.22),
+    0 2px 10px rgba(251, 191, 36, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65) !important;
+  color: #78350f !important;
 }
 .Toastify__toast--warning::after {
-  background: linear-gradient(180deg, #ff8a5c, #ff4e91) !important;
+  background: linear-gradient(180deg, #f59e0b, #fbbf24, #fcd34d) !important;
+}
+.Toastify__toast--warning::before {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(245, 158, 11, 0.15),
+    transparent
+  );
 }
 
 
+/* ═══════ Toast Body ═══════ */
 .Toastify__toast-body {
-  padding: 0 4px 0 10px !important;
+  padding: 0 6px 0 14px !important;
   align-items: center !important;
-  color: #3d1a2e !important;
+  color: inherit !important;
+  z-index: 1 !important;
+  position: relative !important;
 }
 
 
+/* ═══════ Toast Icon ═══════ */
 .Toastify__toast-icon {
-  width: 22px !important;
+  width: 24px !important;
   flex-shrink: 0 !important;
   margin-top: 1px !important;
+  filter: drop-shadow(0 1px 3px rgba(0,0,0,0.15)) !important;
 }
 
 
+/* ═══════ Progress Bar ═══════ */
 .Toastify__progress-bar {
-  height: 3px !important;
-  border-radius: 0 0 18px 18px !important;
-  background: linear-gradient(90deg, #ff4e91, #ff8a5c, #ffb38a) !important;
-  opacity: 0.85 !important;
+  height: 4px !important;
+  border-radius: 0 0 20px 20px !important;
+  background: linear-gradient(90deg, #ff4e91, #ff8a5c, #ffb38a, #ff4e91) !important;
+  background-size: 300% 100% !important;
+  opacity: 0.9 !important;
 }
 
 .Toastify__progress-bar--success {
-  background: linear-gradient(90deg, #ff4e91, #ff8a5c) !important;
+  background: linear-gradient(90deg, #10b981, #34d399, #6ee7b7, #10b981) !important;
+  background-size: 300% 100% !important;
 }
 .Toastify__progress-bar--error {
-  background: linear-gradient(90deg, #c0375a, #ff4e91) !important;
+  background: linear-gradient(90deg, #dc2626, #ef4444, #f87171, #dc2626) !important;
+  background-size: 300% 100% !important;
 }
 .Toastify__progress-bar--info {
-  background: linear-gradient(90deg, #9b59e8, #ff4e91) !important;
+  background: linear-gradient(90deg, #4f46e5, #6366f1, #818cf8, #4f46e5) !important;
+  background-size: 300% 100% !important;
 }
 .Toastify__progress-bar--warning {
-  background: linear-gradient(90deg, #ff8a5c, #ff4e91) !important;
+  background: linear-gradient(90deg, #d97706, #f59e0b, #fbbf24, #d97706) !important;
+  background-size: 300% 100% !important;
 }
 
 
+/* ═══════ Close Button ═══════ */
 .Toastify__close-button {
-  color: rgba(61, 26, 46, 0.55) !important;
+  color: rgba(0, 0, 0, 0.45) !important;
   opacity: 1 !important;
-  align-self: center !important;
-  transition: color 0.2s, transform 0.2s !important;
+  position: absolute !important;
+  top: 50% !important;
+  right: 12px !important;
+  transform: translateY(-50%) !important;
+  z-index: 5 !important;
+  flex-shrink: 0 !important;
+  width: 20px !important;
+  height: 20px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: rgba(255, 255, 255, 0.5) !important;
+  border-radius: 50% !important;
+  padding: 0 !important;
+  transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+}
+.Toastify__close-button > svg {
+  width: 12px !important;
+  height: 12px !important;
 }
 .Toastify__close-button:hover {
   color: #ff4e91 !important;
-  transform: scale(1.2) rotate(90deg) !important;
+  transform: translateY(-50%) scale(1.2) rotate(90deg) !important;
+  background: rgba(255, 78, 145, 0.12) !important;
+  filter: drop-shadow(0 0 6px rgba(255, 78, 145, 0.5)) !important;
 }
 
 
+/* ═══════ Hover State ═══════ */
 .Toastify__toast:hover {
-  transform: translateY(-2px) scale(1.01) !important;
+  transform: translateY(-3px) scale(1.02) !important;
   box-shadow:
-    0 14px 40px rgba(255, 78, 145, 0.26),
-    0 4px 12px rgba(255, 78, 145, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.55) !important;
-  transition: transform 0.25s ease, box-shadow 0.25s ease !important;
+    0 16px 48px rgba(255, 78, 145, 0.30),
+    0 6px 16px rgba(255, 138, 92, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.70) !important;
+}
+
+.Toastify__toast--success:hover {
+  box-shadow:
+    0 16px 48px rgba(16, 185, 129, 0.30),
+    0 6px 16px rgba(52, 211, 153, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.70) !important;
+}
+
+.Toastify__toast--error:hover {
+  box-shadow:
+    0 16px 48px rgba(239, 68, 68, 0.30),
+    0 6px 16px rgba(248, 113, 113, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.70) !important;
+}
+
+.Toastify__toast--info:hover {
+  box-shadow:
+    0 16px 48px rgba(99, 102, 241, 0.30),
+    0 6px 16px rgba(129, 140, 248, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.70) !important;
+}
+
+.Toastify__toast--warning:hover {
+  box-shadow:
+    0 16px 48px rgba(245, 158, 11, 0.30),
+    0 6px 16px rgba(251, 191, 36, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.70) !important;
 }

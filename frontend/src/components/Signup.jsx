@@ -205,7 +205,7 @@ const Signup = () => {
         <div className="absolute -bottom-24 -left-24 w-48 h-48 bg-flaire-orange/20 blur-3xl rounded-full"></div>
 
         <div className="relative z-10">
-          {/* OTP Verification Step */}
+          
           {otpStep && (
             <>
               <div className="text-center mb-8">
@@ -285,7 +285,7 @@ const Signup = () => {
             </>
           )}
 
-          {/* Signup Form */}
+         
           {!otpStep && !isLogin && (
             <>
               <div className="text-center mb-8">
@@ -406,7 +406,7 @@ const Signup = () => {
             </>
           )}
 
-          {/* Login Form */}
+          
           {!otpStep && isLogin && (
             <>
               <div className="text-center mb-8">

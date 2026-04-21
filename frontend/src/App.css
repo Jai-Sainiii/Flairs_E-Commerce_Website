@@ -40,7 +40,7 @@
     visibility: visible;
   }
 
-  /* Hover animations */
+
   .pay-btn:hover .icon {
     animation: none;
   }
@@ -70,7 +70,7 @@
     animation-delay: 1.5s;
   }
 
-  /* Active state - show only checkmark */
+ 
   .pay-btn:active .icon {
     animation: none;
     opacity: 0;
@@ -135,7 +135,7 @@
 }
 
 
-/* From Uiverse.io by zjssun */ 
+
 .button {
   position: relative;
   width: 100%;

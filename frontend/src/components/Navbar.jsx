@@ -23,7 +23,7 @@ const Navbar = () => {
   const [visible, setVisible] = useState(false);
   const [cartCount, setCartCount] = useState(0);
 
-  // Fetch cart count
+  
   useEffect(() => {
     const fetchCartCount = async () => {
       if (!user) {
@@ -241,7 +241,7 @@ const Navbar = () => {
             </div>
           </div>
 
-          {/* Mobile hamburger */}
+         
           <button
             onClick={() => setVisible(true)}
             className="sm:hidden text-gray-700 hover:text-pink-500 transition-colors"
@@ -251,7 +251,7 @@ const Navbar = () => {
         </div>
       </div>
 
-      {/* Mobile sidebar drawer — outside the glass bar so it covers full viewport */}
+      
       <div
         className={`fixed top-0 left-0 right-0 bottom-0 overflow-hidden bg-white/80 backdrop-blur-2xl transition-all duration-300 z-[100] ${visible ? "w-full" : "w-0"}`}
       >
@@ -283,7 +283,7 @@ const Navbar = () => {
             </NavLink>
           ))}
 
-          {/* Mobile Profile Actions */}
+         
           <div className="mt-4 px-6">
             {user ? (
               <div className="flex flex-col gap-4">

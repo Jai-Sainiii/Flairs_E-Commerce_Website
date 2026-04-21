@@ -2,7 +2,6 @@ import React, { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { API_BASE_URL } from "../api";
-import { ArrowLeft, MapPin, CreditCard, Package } from "lucide-react"; // Assuming lucide-react is available, or use alternative icons if not
 
 const OrderDetailsPage = () => {
   const { id } = useParams();
@@ -99,7 +98,7 @@ const OrderDetailsPage = () => {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Main Content - Order Items */}
+          
           <div className="lg:col-span-2 space-y-6">
             <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
               <div className="px-6 py-4 border-b border-gray-100 bg-gray-50/50">
@@ -148,7 +147,7 @@ const OrderDetailsPage = () => {
           </div>
 
           <div className="space-y-6">
-            {/* Order Summary */}
+            
             <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
               <div className="px-6 py-4 border-b border-gray-100 bg-gray-50/50">
                 <h2 className="text-lg font-semibold text-gray-900">

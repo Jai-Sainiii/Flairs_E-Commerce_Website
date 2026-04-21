@@ -3,7 +3,7 @@ import React from "react";
 const Background = React.memo(function Background() {
   return (
     <div className="absolute inset-0 z-0 bg-zinc-950 overflow-hidden">
-      {/* Animated gradient blobs — reduced blur for GPU performance */}
+      
       <div
         className="absolute top-[-20%] left-[-10%] w-[500px] h-[500px] rounded-full bg-pink-500/15 blur-[80px] animate-pulse"
         style={{ willChange: "transform, opacity" }}
@@ -17,7 +17,7 @@ const Background = React.memo(function Background() {
         style={{ willChange: "transform, opacity" }}
       />
 
-      {/* Subtle grid overlay */}
+      
       <div
         className="absolute inset-0 opacity-[0.03]"
         style={{
