@@ -43,6 +43,8 @@ const orderSchema = new mongoose.Schema(
       enum: ["razorpay", "paypal", "cash_on_delivery"],
     },
     paymentResult: {
+      orderId: String,
+      paymentId: String,
       id: String,
       status: String,
       update_time: String,
@@ -73,6 +75,17 @@ const orderSchema = new mongoose.Schema(
   {
     timestamps: true,
   }
+);
+
+// One payment can only ever create one order.
+orderSchema.index(
+  { "paymentResult.paymentId": 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      "paymentResult.paymentId": { $type: "string" },
+    },
+  },
 );
 
 const Order = mongoose.model("Order", orderSchema);

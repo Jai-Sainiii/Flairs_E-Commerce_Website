@@ -1,45 +1,81 @@
 import Order from "../models/orderModel.js";
-import Product from "../models/Product.js";
 import razorpayInstance from "../config/razorpay.config.js";
 import crypto from "crypto";
+import {
+  OrderError,
+  assertInStock,
+  quoteOrder,
+  releaseStock,
+  reserveStock,
+} from "../services/orderService.js";
+
+const DUPLICATE_KEY = 11000;
+
+const sendError = (res, error, fallback = "Could not process the order") => {
+  if (error instanceof OrderError) {
+    return res.status(error.status).json({ message: error.message });
+  }
+  if (error.name === "ValidationError") {
+    return res.status(400).json({ message: error.message });
+  }
+  console.error(fallback, error);
+  return res.status(500).json({ message: fallback });
+};
+
+const isValidSignature = (orderId, paymentId, signature) => {
+  if (typeof signature !== "string") return false;
+  const expected = crypto
+    .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
+    .update(`${orderId}|${paymentId}`)
+    .digest("hex");
+  const a = Buffer.from(expected);
+  const b = Buffer.from(signature);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+};
+
+/** Identifies a set of items regardless of the order they are listed in. */
+const fingerprint = (items) => {
+  const lines = items.map(
+    (item) => `${item.product}:${item.selectedSize}:${item.quantity}`,
+  );
+  return crypto
+    .createHash("sha256")
+    .update(lines.sort().join("|"))
+    .digest("hex");
+};
 
 export const createOrder = async (req, res) => {
   try {
-    const {
-      orderItems,
+    const { orderItems, shippingAddress, paymentMethod } = req.body;
+
+    const quote = await quoteOrder(orderItems);
+    const order = new Order({
+      user: req.user._id,
+      ...quote,
       shippingAddress,
       paymentMethod,
-      itemsPrice,
-      shippingPrice,
-      taxPrice,
-      totalPrice,
-    } = req.body;
-
-    if (!orderItems || orderItems.length === 0) {
-      return res.status(400).json({ message: "No order items" });
-    }
-
-    const products = await Product.find({ _id: { $in: orderItems.map(item => item.product) } });
-
-    for (const item of orderItems) {
-      const product = await Product.findById(item.product);
-      if (!product) {
-        return res
-          .status(404)
-          .json({ message: `Product not found: ${item.product}` });
-      }
-      if (product.stockQuantity < item.quantity) {
-        return res.status(400).json({
-          message: `Not enough stock for product: ${product.name}`,
-        });
-      }
-    }
+      // PayPal has no integration that confirms a payment, so those orders
+      // stay unpaid like cash on delivery. Razorpay goes through verifyPayment.
+      isPaid: false,
+    });
+    // Before taking any money, so a paid order cannot fail on a bad address.
+    await order.validate();
 
     if (paymentMethod === "razorpay") {
+      await assertInStock(quote.orderItems);
+
       const razorpayOrder = await razorpayInstance.orders.create({
-        amount: Math.round(totalPrice * 100),
+        amount: Math.round(quote.totalPrice * 100),
         currency: "INR",
         receipt: `order_${Date.now()}`,
+        // verifyPayment reads these back to check what was actually paid for.
+        notes: {
+          userId: String(req.user._id),
+          items: fingerprint(quote.orderItems),
+          itemsPrice: String(quote.itemsPrice),
+          shippingPrice: String(quote.shippingPrice),
+          taxPrice: String(quote.taxPrice),
+        },
       });
 
       return res.status(200).json({
@@ -49,37 +85,17 @@ export const createOrder = async (req, res) => {
       });
     }
 
-    if (
-      paymentMethod === "cash_on_delivery" ||
-      paymentMethod === "paypal"
-    ) {
-      const order = new Order({
-        user: req.user._id,
-        orderItems,
-        shippingAddress,
-        paymentMethod,
-        itemsPrice,
-        shippingPrice,
-        taxPrice,
-        totalPrice,
-        isPaid: paymentMethod === "paypal",
-        paidAt: paymentMethod === "paypal" ? Date.now() : null,
-      });
-
-      const createdOrder = await order.save();
-
-      for (const item of orderItems) {
-        const product = await Product.findById(item.product);
-        product.stockQuantity -= item.quantity;
-        await product.save();
-      }
-
-      return res.status(201).json(createdOrder);
+    await reserveStock(quote.orderItems);
+    try {
+      await order.save();
+    } catch (error) {
+      await releaseStock(quote.orderItems);
+      throw error;
     }
 
-    return res.status(400).json({ message: "Invalid payment method" });
+    return res.status(201).json(order);
   } catch (error) {
-    return res.status(500).json({ message: error.message });
+    return sendError(res, error);
   }
 };
 
@@ -88,64 +104,82 @@ export const verifyPayment = async (req, res) => {
     const {
       orderItems,
       shippingAddress,
-      paymentMethod,
-      itemsPrice,
-      shippingPrice,
-      taxPrice,
-      totalPrice,
       razorpay_order_id,
       razorpay_payment_id,
       razorpay_signature,
     } = req.body;
 
-    const secret = process.env.RAZORPAY_KEY_SECRET;
-
-    const expectedSignature = crypto
-      .createHmac("sha256", secret)
-      .update(razorpay_order_id + "|" + razorpay_payment_id)
-      .digest("hex");
-
-    if (expectedSignature !== razorpay_signature) {
+    if (
+      !isValidSignature(
+        razorpay_order_id,
+        razorpay_payment_id,
+        razorpay_signature,
+      )
+    ) {
       return res.status(400).json({ message: "Invalid Razorpay signature" });
+    }
+
+    const quote = await quoteOrder(orderItems);
+    const { notes, amount } =
+      await razorpayInstance.orders.fetch(razorpay_order_id);
+
+    if (
+      notes?.userId !== String(req.user._id) ||
+      notes?.items !== fingerprint(quote.orderItems)
+    ) {
+      return res
+        .status(400)
+        .json({ message: "Payment does not match this order" });
     }
 
     const order = new Order({
       user: req.user._id,
-      orderItems,
+      orderItems: quote.orderItems,
       shippingAddress,
-      paymentMethod,
-      itemsPrice,
-      shippingPrice,
-      taxPrice,
-      totalPrice,
+      paymentMethod: "razorpay",
+      // What the customer paid, even if a price changed in the meantime.
+      itemsPrice: Number(notes.itemsPrice),
+      shippingPrice: Number(notes.shippingPrice),
+      taxPrice: Number(notes.taxPrice),
+      totalPrice: amount / 100,
       isPaid: true,
       paidAt: Date.now(),
       paymentResult: {
         orderId: razorpay_order_id,
         paymentId: razorpay_payment_id,
+        status: "paid",
       },
     });
+    await order.save();
 
-    const createdOrder = await order.save();
-
-    for (const item of orderItems) {
-      const product = await Product.findById(item.product);
-      product.stockQuantity -= item.quantity;
-      await product.save();
+    // The money has been taken, so keep the order even if stock just ran out.
+    try {
+      await reserveStock(quote.orderItems);
+    } catch (error) {
+      console.error(`Paid order ${order._id} is short of stock:`, error.message);
     }
 
-    return res.status(201).json(createdOrder);
+    return res.status(201).json(order);
   } catch (error) {
-    return res.status(500).json({
-      message: "Payment verification failed",
-      error: error.message,
-    });
+    if (error.code === DUPLICATE_KEY) {
+      return res
+        .status(409)
+        .json({ message: "This payment already has an order" });
+    }
+    console.error(
+      `No order was created for payment ${req.body?.razorpay_payment_id}:`,
+      error.message,
+    );
+    return sendError(res, error, "Payment verification failed");
   }
 };
 
 export const getOrderById = async (req, res) => {
   try {
-    const order = await Order.findById(req.params.id)
+    const order = await Order.findOne({
+      _id: req.params.id,
+      user: req.user._id,
+    })
       .populate("user", "name email")
       .populate("orderItems.product");
 
@@ -165,30 +199,6 @@ export const getMyOrders = async (req, res) => {
       "orderItems.product",
     );
     res.json(orders);
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
-};
-
-export const updateOrderToPaid = async (req, res) => {
-  try {
-    const order = await Order.findById(req.params.id);
-
-    if (order) {
-      order.isPaid = true;
-      order.paidAt = Date.now();
-      order.paymentResult = {
-        id: req.body.id,
-        status: req.body.status,
-        update_time: req.body.update_time,
-        email_address: req.body.email_address,
-      };
-
-      const updatedOrder = await order.save();
-      res.json(updatedOrder);
-    } else {
-      res.status(404).json({ message: "Order not found" });
-    }
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
