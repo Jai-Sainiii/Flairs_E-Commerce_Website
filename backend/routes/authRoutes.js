@@ -11,9 +11,12 @@ import {
   forgotPassword,
   VerifyForgotPasswordOtp,
   resetPassword,
+  textFieldsOnly,
 } from "../middlewares/authMiddleware.js";
 
 const router = express.Router();
+
+router.use(textFieldsOnly);
 
 router.post("/signup", signup);
 router.post("/login", login);

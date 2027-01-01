@@ -8,6 +8,7 @@ const userSchema = new mongoose.Schema(
     googleId: { type: String, default: null },
     otp: { type: String, default: null },
     otpExpiry: { type: Date, default: null },
+    otpAttempts: { type: Number, default: 0 },
     isVerified: { type: Boolean, default: false },
     isForgotPassword: { type: Boolean, default: false },
     shippingAddress: {
