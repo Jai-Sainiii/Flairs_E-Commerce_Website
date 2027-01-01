@@ -4,7 +4,6 @@ import {
   createOrder,
   getOrderById,
   getMyOrders,
-  updateOrderToPaid,
   verifyPayment,
 } from '../controllers/orderController.js';
 
@@ -17,6 +16,5 @@ router.route('/')
 router.route('/verifyPayment')
   .post(protect, verifyPayment);
 router.route('/:id').get(protect, getOrderById);
-router.route('/:id/pay').put(protect, updateOrderToPaid);
 
 export default router;
