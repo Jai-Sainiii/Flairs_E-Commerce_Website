@@ -40,6 +40,7 @@ const orderSchema = new mongoose.Schema(
     paymentMethod: {
       type: String,
       required: true,
+      // PayPal is no longer offered, but older orders still have it.
       enum: ["razorpay", "paypal", "cash_on_delivery"],
     },
     paymentResult: {

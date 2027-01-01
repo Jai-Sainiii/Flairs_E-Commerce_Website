@@ -192,7 +192,7 @@ const CheckoutPage = () => {
         return;
       }
 
-      if (paymentMethod === "cash_on_delivery" || paymentMethod === "paypal") {
+      if (paymentMethod === "cash_on_delivery") {
         await axios.delete(`${API_BASE_URL}/cart/clear`, {
           withCredentials: true,
         });
@@ -362,20 +362,6 @@ const CheckoutPage = () => {
                     />
                     <label htmlFor="razorpay" className="ml-2">
                       Razorpay
-                    </label>
-                  </div>
-                  <div className="flex items-center cursor-pointer">
-                    <input
-                      type="radio"
-                      id="paypal"
-                      name="paymentMethod"
-                      value="paypal"
-                      checked={paymentMethod === "paypal"}
-                      onChange={(e) => setPaymentMethod(e.target.value)}
-                      className="h-4 w-4 text-blue-600"
-                    />
-                    <label htmlFor="paypal" className="ml-2">
-                      PayPal
                     </label>
                   </div>
                   <div className="flex items-center">

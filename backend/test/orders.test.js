@@ -180,11 +180,33 @@ test("two sizes of one product share its stock", async () => {
   assert.equal(shirt.stockQuantity, 5);
 });
 
-test("PayPal orders are not marked as paid", async () => {
-  const res = await placeCod([line(shirt)], { paymentMethod: "paypal" });
+for (const paymentMethod of ["paypal", undefined]) {
+  test(`payment method ${paymentMethod} is rejected`, async () => {
+    const res = await placeCod([line(shirt)], { paymentMethod });
+
+    assert.equal(res.statusCode, 400);
+    assert.equal(saved.length, 0);
+    assert.equal(shirt.stockQuantity, 5);
+  });
+}
+
+test("cash on delivery orders are not marked as paid", async () => {
+  const res = await placeCod([line(shirt)]);
 
   assert.equal(res.statusCode, 201);
   assert.equal(res.body.isPaid, false);
+});
+
+test("an older PayPal order can still be updated", async () => {
+  const order = Order.hydrate({
+    _id: new mongoose.Types.ObjectId(),
+    paymentMethod: "paypal",
+    shippingAddress,
+  });
+  order.status = "Delivered";
+
+  const errors = order.validateSync()?.errors ?? {};
+  assert.equal(errors.paymentMethod, undefined);
 });
 
 test("an incomplete address is rejected before payment starts", async () => {
