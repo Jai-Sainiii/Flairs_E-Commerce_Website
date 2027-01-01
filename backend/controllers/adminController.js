@@ -64,7 +64,13 @@ export const loginAdmin = async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    if (!email || !password) {
+    // Strings only: an object here would reach MongoDB as a query operator.
+    if (
+      typeof email !== "string" ||
+      typeof password !== "string" ||
+      !email ||
+      !password
+    ) {
       return res
         .status(400)
         .json({ success: false, message: "Email and password are required" });
@@ -96,12 +102,19 @@ export const loginAdmin = async (req, res) => {
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
-    res.json({ success: true, message: "Login successful", admin });
+    res.json({
+      success: true,
+      message: "Login successful",
+      admin: {
+        _id: admin._id,
+        name: admin.name,
+        email: admin.email,
+        role: admin.role,
+      },
+    });
   } catch (error) {
     console.error("Login Error:", error);
-    res
-      .status(500)
-      .json({ success: false, message: `Server error ${JWT_SECRET}` });
+    res.status(500).json({ success: false, message: "Server error" });
   }
 };
 
@@ -268,7 +281,17 @@ export const protectAdmin = async (req, res, next) => {
 
   try {
     const decoded = jwt.verify(token, JWT_SECRET);
-    req.admin = await Admin.findById(decoded.id).select("-password");
+    const admin = await Admin.findById(decoded.id).select("-password");
+
+    // Customer tokens are signed with the same secret, so a valid token is not
+    // enough: it has to belong to an admin account.
+    if (!admin) {
+      return res
+        .status(403)
+        .json({ success: false, message: "Admin access required" });
+    }
+
+    req.admin = admin;
     next();
   } catch (error) {
     // For invalid or experied token!
