@@ -16,7 +16,7 @@ const userSchema = new mongoose.Schema(
       city: { type: String, default: "" },
       postalCode: { type: String, default: "" },
       country: { type: String, default: "" },
-      phone: { type: Number, default: "" },
+      phone: { type: String, default: "" },
     },
   },
   { timestamps: true },

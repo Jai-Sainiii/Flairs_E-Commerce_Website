@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { API_BASE_URL } from "../api";
+import { toast } from "react-toastify";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   User,
@@ -47,8 +48,9 @@ const Profile = () => {
   }, []);
 
   const handleEditShippingAddress = async () => {
-    setEdit(!edit);
-    if (edit) {
+    if (!edit) {
+      setEdit(true);
+    } else {
       try {
         await axios.put(
           `${API_BASE_URL}/users/update/${user._id}`,
@@ -66,8 +68,11 @@ const Profile = () => {
             withCredentials: true,
           },
         );
+        setEdit(false);
+        toast.success("Address saved");
       } catch (err) {
         console.error("Error updating user address:", err);
+        toast.error(err.response?.data?.message || "Could not save the address");
       }
     }
   };
