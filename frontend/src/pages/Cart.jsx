@@ -16,11 +16,11 @@ const Cart = () => {
     setCart(res.data);
   };
 
-  const increaseQuantity = async (id) => {
+  const increaseQuantity = async (id, size) => {
     try {
       const res = await axios.put(
         `${API_BASE_URL}/cart/update/${id}`,
-        { action: "increase" },
+        { action: "increase", size },
         { withCredentials: true },
       );
       setCart(res.data);
@@ -31,11 +31,11 @@ const Cart = () => {
     }
   };
 
-  const decreaseQuantity = async (id) => {
+  const decreaseQuantity = async (id, size) => {
     try {
       const res = await axios.put(
         `${API_BASE_URL}/cart/update/${id}`,
-        { action: "decrease" },
+        { action: "decrease", size },
         { withCredentials: true },
       );
       setCart(res.data);
@@ -46,9 +46,10 @@ const Cart = () => {
     }
   };
 
-  const removeItem = async (id) => {
+  const removeItem = async (id, size) => {
     try {
       const res = await axios.delete(`${API_BASE_URL}/cart/remove/${id}`, {
+        params: { size },
         withCredentials: true,
       });
       setCart(res.data);
@@ -74,13 +75,13 @@ const Cart = () => {
     <div className="max-w-5xl mx-auto p-6">
       <h1 className="text-3xl mt-20 font-bold mb-6">Your Cart</h1>
 
-      {cart.length === 0 ? (
+      {!cart.items?.length ? (
         <p>Your cart is empty.</p>
       ) : (
         <>
           {cart.items.map((item) => (
             <div
-              key={item.product._id}
+              key={item._id}
               className="flex items-center justify-between bg-white p-4 mb-4 shadow"
             >
               <div className="flex items-center gap-4">
@@ -101,20 +102,20 @@ const Cart = () => {
 
               <div className="flex items-center gap-2">
                 <button
-                  onClick={() => decreaseQuantity(item.product._id)}
+                  onClick={() => decreaseQuantity(item.product._id, item.selectedSize)}
                   className="px-2 border rounded"
                 >
                   -
                 </button>
                 <span>{item.quantity}</span>
                 <button
-                  onClick={() => increaseQuantity(item.product._id)}
+                  onClick={() => increaseQuantity(item.product._id, item.selectedSize)}
                   className="px-2 border rounded"
                 >
                   +
                 </button>
                 <button
-                  onClick={() => removeItem(item.product._id)}
+                  onClick={() => removeItem(item.product._id, item.selectedSize)}
                   className="text-red-500 cursor-pointer"
                 >
                   <i className="fa-solid fa-trash"></i>

@@ -1,6 +1,14 @@
 import Cart from "../models/Cart.js";
 import Product from "../models/Product.js";
 
+/**
+ * The same product can be in the cart in several sizes, so a line is found by
+ * product and size. Without a size, the first line for the product is used.
+ */
+const isLine = (item, productId, size) =>
+  item.product.toString() === productId &&
+  (size === undefined || item.selectedSize === size);
+
 export const getCart = async (req, res) => {
   try {
     const cart = await Cart.findOne({ user: req.user._id }).populate(
@@ -16,6 +24,10 @@ export const getCart = async (req, res) => {
 export const addItemToCart = async (req, res) => {
   const { productId, productSize, quantity } = req.body;
 
+  if (!Number.isInteger(quantity) || quantity < 1) {
+    return res.status(400).json({ message: "Invalid quantity" });
+  }
+
   try {
     let cart = await Cart.findOne({ user: req.user._id });
     const product = await Product.findById(productId);
@@ -25,8 +37,12 @@ export const addItemToCart = async (req, res) => {
       cart = new Cart({ user: req.user._id, items: [] });
     }
 
-    const itemIndex = cart.items.findIndex(
-      (i) => i.product.toString() === productId && i.selectedSize === productSize,
+    if (!product.productSize.includes(productSize)) {
+      return res.status(400).json({ message: "Please select a valid size" });
+    }
+
+    const itemIndex = cart.items.findIndex((item) =>
+      isLine(item, productId, productSize),
     );
 
     if (itemIndex > -1) {
@@ -50,7 +66,7 @@ export const updateCartItem = async (req, res) => {
   try {
     const userId = req.user._id;
     const productId = req.params.productId;
-    const { action } = req.body;
+    const { action, size } = req.body;
 
     if (!["increase", "decrease"].includes(action)) {
       return res
@@ -61,8 +77,8 @@ export const updateCartItem = async (req, res) => {
     const cart = await Cart.findOne({ user: userId });
     if (!cart) return res.status(404).json({ message: "Cart not found" });
 
-    const itemIndex = cart.items.findIndex(
-      (item) => item.product.toString() === productId,
+    const itemIndex = cart.items.findIndex((item) =>
+      isLine(item, productId, size),
     );
 
     if (itemIndex === -1) {
@@ -98,7 +114,7 @@ export const removeCartItem = async (req, res) => {
     if (!cart) return res.status(404).json({ message: "Cart not found" });
 
     cart.items = cart.items.filter(
-      (item) => item.product.toString() !== req.params.productId,
+      (item) => !isLine(item, req.params.productId, req.query.size),
     );
 
     await cart.save();
