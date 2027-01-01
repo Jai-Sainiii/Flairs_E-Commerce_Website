@@ -10,6 +10,7 @@ import {
 } from "../services/orderService.js";
 
 const DUPLICATE_KEY = 11000;
+const PAYMENT_METHODS = ["razorpay", "cash_on_delivery"];
 
 const sendError = (res, error, fallback = "Could not process the order") => {
   if (error instanceof OrderError) {
@@ -48,14 +49,17 @@ export const createOrder = async (req, res) => {
   try {
     const { orderItems, shippingAddress, paymentMethod } = req.body;
 
+    if (!PAYMENT_METHODS.includes(paymentMethod)) {
+      throw new OrderError(400, "This payment method is not available");
+    }
+
     const quote = await quoteOrder(orderItems);
     const order = new Order({
       user: req.user._id,
       ...quote,
       shippingAddress,
       paymentMethod,
-      // PayPal has no integration that confirms a payment, so those orders
-      // stay unpaid like cash on delivery. Razorpay goes through verifyPayment.
+      // Razorpay orders are saved as paid by verifyPayment.
       isPaid: false,
     });
     // Before taking any money, so a paid order cannot fail on a bad address.
