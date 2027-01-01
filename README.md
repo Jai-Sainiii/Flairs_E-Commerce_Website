@@ -1,29 +1,53 @@
-Flaire – Modern Fashion E-Commerce Website
+# Flaire
 
-Flaire is a modern, fully functional e-commerce platform built to deliver a seamless online shopping experience. It combines a stylish UI with powerful backend features, making it perfect for selling fashion and apparel online.
+A fashion store with a customer site, an admin panel and a REST API.
 
-Key Features
+| Folder | What it is | Built with |
+| --- | --- | --- |
+| `frontend/` | Customer site | React, Vite, Tailwind CSS, GSAP |
+| `admin/` | Admin panel | React, Vite, Tailwind CSS |
+| `backend/` | REST API | Node.js, Express, MongoDB |
 
-🛍️ Dynamic Product Management
-Add, edit, and manage products with categories like men, women, kids, and product types like topwear, bottomwear, and winterwear.
+## Features
 
-🖼️ Beautiful, Responsive Frontend
-Built with React, Tailwind CSS, and GSAP animations, featuring a modern glassmorphic design and smooth transitions.
+- Browse, search and filter products by category and type
+- Cart with sizes and quantities, saved per account
+- Checkout with Razorpay or cash on delivery
+- Email sign-up with OTP, Google sign-in and password reset
+- Order history and order details
+- Admin panel for products, stock, orders and customer enquiries
+- Contact form and newsletter emails
 
-🗂️ Collections & Filtering
-Browse collections with advanced filtering by category, type, and search functionality.
+## Run it locally
 
-🛒 Shopping Cart & Checkout
-Add products to a cart, update quantities, and place orders — data stored in localStorage or persisted via the backend.
+You need Node.js 22 and a MongoDB database.
 
-🔑 User Authentication
-Secure JWT-based login and signup for managing profiles, orders, and admin controls.
+1. Create the settings files and fill them in:
 
-🧾 Order Management
-Admin panel to track customer orders, view status, and manage inventory.
+   ```sh
+   cp backend/.env.example backend/.env
+   cp frontend/.env.example frontend/.env
+   cp admin/.env.example admin/.env
+   ```
 
-🌐 RESTful API
-Built with Node.js, Express, and MongoDB, providing endpoints for products, users, and orders.
+2. Start each app in its own terminal:
 
-🚀 Deployment Ready
-Fully deployable on Netlify (frontend) and Render/Vercel or Railway (backend).
+   ```sh
+   cd backend && npm install && npm start
+   cd frontend && npm install && npm run dev
+   cd admin && npm install && npm run dev -- --port 5174
+   ```
+
+The store runs on http://localhost:5173 and the admin panel on
+http://localhost:5174.
+
+There is no public admin sign-up. Create the first admin by adding a document to
+the `admins` collection with a bcrypt-hashed password.
+
+## Tests
+
+```sh
+cd backend && npm test
+```
+
+GitHub runs the tests and builds both sites on every pull request.
