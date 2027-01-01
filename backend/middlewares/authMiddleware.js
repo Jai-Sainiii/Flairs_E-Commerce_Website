@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
 import dotenv from "dotenv";
@@ -26,8 +27,72 @@ const getTransporter = () => {
   return transporter;
 };
 
-const generateOtp = () => {
-  return Math.floor(1000 + Math.random() * 9000).toString();
+const MAX_OTP_ATTEMPTS = 5;
+const OTP_LIFETIME_MS = 10 * 60 * 1000;
+const PRIVATE_USER_FIELDS =
+  "-password -otp -otpExpiry -otpAttempts -isForgotPassword";
+
+const resetCookieOptions = {
+  httpOnly: true,
+  secure: true,
+  sameSite: "none",
+  path: "/api/auth/reset-password",
+};
+
+const generateOtp = () => crypto.randomInt(1000, 10000).toString();
+
+const publicUser = (user) => ({
+  _id: user._id,
+  name: user.name,
+  email: user.email,
+  shippingAddress: user.shippingAddress,
+});
+
+const startOtp = (user) => {
+  user.otp = generateOtp();
+  user.otpExpiry = new Date(Date.now() + OTP_LIFETIME_MS);
+  user.otpAttempts = 0;
+  return user.otp;
+};
+
+const clearOtp = (user) => {
+  user.otp = null;
+  user.otpExpiry = null;
+  user.otpAttempts = 0;
+};
+
+/**
+ * Checks a code and counts the attempt. The attempt is counted in the database
+ * before comparing, so parallel guesses cannot get past the limit.
+ * Returns { user } on success or { error } with the message to show.
+ */
+const checkOtp = async (userId, otp) => {
+  const user = await User.findOneAndUpdate(
+    { _id: userId, otpAttempts: { $not: { $gte: MAX_OTP_ATTEMPTS } } },
+    { $inc: { otpAttempts: 1 } },
+    { new: true },
+  );
+  if (!user) {
+    return { error: "Too many wrong attempts. Please request a new OTP." };
+  }
+  if (!user.otp || user.otp !== otp) {
+    return { error: "Invalid OTP" };
+  }
+  if (user.otpExpiry < Date.now()) {
+    return { error: "OTP has expired. Please resend." };
+  }
+  return { user };
+};
+
+/** Auth bodies are flat strings; anything else could be a MongoDB operator. */
+export const textFieldsOnly = (req, res, next) => {
+  const values = Object.values(req.body ?? {});
+  if (values.some((value) => typeof value !== "string")) {
+    return res
+      .status(400)
+      .json({ success: false, message: "Invalid request data" });
+  }
+  next();
 };
 
 const sendOtpEmail = async (subject, email, otp) => {
@@ -63,9 +128,7 @@ export const signup = async (req, res) => {
     if (existingUser) {
       // If user exists but is not verified, resend OTP
       if (!existingUser.isVerified) {
-        const otp = generateOtp();
-        existingUser.otp = otp;
-        existingUser.otpExpiry = new Date(Date.now() + 10 * 60 * 1000);
+        const otp = startOtp(existingUser);
         await existingUser.save();
 
         await sendOtpEmail("Verify Your Flaire Account", email, otp);
@@ -84,16 +147,15 @@ export const signup = async (req, res) => {
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
-    const otp = generateOtp();
 
-    const newUser = await User.create({
+    const newUser = new User({
       name,
       email,
       password: hashedPassword,
-      otp,
-      otpExpiry: new Date(Date.now() + 10 * 60 * 1000),
       isVerified: false,
     });
+    const otp = startOtp(newUser);
+    await newUser.save();
 
     await sendOtpEmail("Verify Your Flaire Account", email, otp);
 
@@ -132,6 +194,13 @@ export const login = async (req, res) => {
         .json({ success: false, message: "Please verify your email first" });
     }
 
+    if (!user.password) {
+      return res.status(400).json({
+        success: false,
+        message: "This account uses Google. Please sign in with Google.",
+      });
+    }
+
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
       return res
@@ -151,7 +220,11 @@ export const login = async (req, res) => {
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
-    res.json({ success: true, message: "Login successful", user });
+    res.json({
+      success: true,
+      message: "Login successful",
+      user: publicUser(user),
+    });
   } catch (error) {
     console.error("Login Error:", error);
     res.status(500).json({ success: false, message: "Server error" });
@@ -179,7 +252,7 @@ export const me = async (req, res) => {
 
   try {
     const decoded = jwt.verify(token, JWT_SECRET);
-    const user = await User.findById(decoded.id).select("-password");
+    const user = await User.findById(decoded.id).select(PRIVATE_USER_FIELDS);
 
     if (!user) {
       return res
@@ -206,7 +279,13 @@ export const protect = async (req, res, next) => {
 
   try {
     const decoded = jwt.verify(token, JWT_SECRET);
-    req.user = await User.findById(decoded.id).select("-password");
+    const user = await User.findById(decoded.id).select(PRIVATE_USER_FIELDS);
+    if (!user) {
+      return res
+        .status(401)
+        .json({ success: false, message: "Signup / Login Expired" });
+    }
+    req.user = user;
     next();
   } catch (error) {
     res.status(401).json({ success: false, message: "Signup / Login Expired" });
@@ -235,6 +314,12 @@ export const googleLogin = async (req, res) => {
     if (!user) {
       user = await User.findOne({ email });
       if (user) {
+        // Nobody has proved they own this address yet, so a password set at
+        // signup may be a stranger's. Google sign-in replaces it.
+        if (!user.isVerified) {
+          user.password = undefined;
+          clearOtp(user);
+        }
         user.googleId = googleId;
         user.isVerified = true;
         await user.save();
@@ -255,7 +340,11 @@ export const googleLogin = async (req, res) => {
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
-    res.json({ success: true, message: "Google login successful", user });
+    res.json({
+      success: true,
+      message: "Google login successful",
+      user: publicUser(user),
+    });
   } catch (error) {
     console.error("Google Login Error:", error);
     res
@@ -274,26 +363,20 @@ export const verifyOtp = async (req, res) => {
         .json({ success: false, message: "Email and OTP are required" });
     }
 
-    const user = await User.findOne({ email });
-    if (!user) {
+    const account = await User.findOne({ email });
+    if (!account) {
       return res
         .status(404)
         .json({ success: false, message: "User not found" });
     }
 
-    if (user.otp !== otp) {
-      return res.status(401).json({ success: false, message: "Invalid OTP" });
-    }
-
-    if (user.otpExpiry < Date.now()) {
-      return res
-        .status(401)
-        .json({ success: false, message: "OTP has expired. Please resend." });
+    const { user, error } = await checkOtp(account._id, otp);
+    if (error) {
+      return res.status(401).json({ success: false, message: error });
     }
 
     user.isVerified = true;
-    user.otp = null;
-    user.otpExpiry = null;
+    clearOtp(user);
     await user.save();
 
     const token = jwt.sign({ id: user._id, email: user.email }, JWT_SECRET, {
@@ -342,9 +425,7 @@ export const resendOtp = async (req, res) => {
         .json({ success: false, message: "Email is already verified" });
     }
 
-    const otp = generateOtp();
-    user.otp = otp;
-    user.otpExpiry = new Date(Date.now() + 10 * 60 * 1000);
+    const otp = startOtp(user);
     await user.save();
 
     await sendOtpEmail("Verify Your Flaire Account", email, otp);
@@ -376,9 +457,7 @@ export const forgotPassword = async (req, res) => {
         .json({ success: false, message: "User not found" });
     }
 
-    const otp = generateOtp();
-    user.otp = otp;
-    user.otpExpiry = new Date(Date.now() + 10 * 60 * 1000);
+    const otp = startOtp(user);
     await user.save();
 
     await sendOtpEmail("Forgot Password", email, otp);
@@ -403,27 +482,32 @@ export const VerifyForgotPasswordOtp = async (req, res) => {
         .json({ success: false, message: "Email and OTP are required" });
     }
 
-    const user = await User.findOne({ email });
-    if (!user) {
+    const account = await User.findOne({ email });
+    if (!account) {
       return res
         .status(404)
         .json({ success: false, message: "User not found" });
     }
 
-    if (user.otp !== otp) {
-      return res.status(401).json({ success: false, message: "Invalid OTP" });
-    }
-
-    if (user.otpExpiry < Date.now()) {
-      return res
-        .status(401)
-        .json({ success: false, message: "OTP has expired. Please resend." });
+    const { user, error } = await checkOtp(account._id, otp);
+    if (error) {
+      return res.status(401).json({ success: false, message: error });
     }
 
     user.isForgotPassword = true;
-    user.otp = null;
-    user.otpExpiry = null;
+    clearOtp(user);
     await user.save();
+
+    // Only the browser that entered the code may set the new password.
+    const resetToken = jwt.sign(
+      { id: user._id, purpose: "password-reset" },
+      JWT_SECRET,
+      { expiresIn: "10m" },
+    );
+    res.cookie("resetToken", resetToken, {
+      ...resetCookieOptions,
+      maxAge: OTP_LIFETIME_MS,
+    });
 
     res.status(200).json({
       success: true,
@@ -433,6 +517,15 @@ export const VerifyForgotPasswordOtp = async (req, res) => {
   } catch (error) {
     console.error("Verify OTP Error:", error);
     res.status(500).json({ success: false, message: "Server error" });
+  }
+};
+
+const ownsResetToken = (req, user) => {
+  try {
+    const decoded = jwt.verify(req.cookies.resetToken, JWT_SECRET);
+    return decoded.purpose === "password-reset" && user._id.equals(decoded.id);
+  } catch {
+    return false;
   }
 };
 
@@ -453,18 +546,19 @@ export const resetPassword = async (req, res) => {
         .json({ success: false, message: "User not found" });
     }
 
-    if (!user.isForgotPassword) {
-      return res
-        .status(403)
-        .json({ success: false, message: "Please verify your email first" });
+    if (!user.isForgotPassword || !ownsResetToken(req, user)) {
+      return res.status(403).json({
+        success: false,
+        message: "Please verify the OTP sent to your email first",
+      });
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
     user.password = hashedPassword;
     user.isForgotPassword = false;
-    user.otp = null;
-    user.otpExpiry = null;
+    clearOtp(user);
     await user.save();
+    res.clearCookie("resetToken", resetCookieOptions);
 
     res.status(200).json({
       success: true,
